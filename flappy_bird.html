@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Bird 🐦</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 60% 20%, #1a1a3e 0%, #0d0d1f 60%, #000 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+    }
+
+    /* Stars background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 30% 80%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 40%, rgba(255,255,255,0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 60%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 20% 55%, rgba(255,255,255,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 35%, rgba(255,255,255,0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 45% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 15% 95%, rgba(255,255,255,0.3) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ─── LOGIN ─── */
+    #login-screen {
+      width: 380px;
+      background: linear-gradient(135deg, rgba(26,26,46,0.95) 0%, rgba(15,52,96,0.9) 100%);
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      border: 2px solid #e94560;
+      box-shadow: 0 0 40px rgba(233,69,96,0.35), 0 0 80px rgba(233,69,96,0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    .game-title {
+      color: #ffd700;
+      font-size: 22px;
+      text-align: center;
+      margin-bottom: 4px;
+      text-shadow: 0 0 20px #ffd700, 0 0 40px rgba(255,215,0,0.3);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { text-shadow: 0 0 20px #ffd700, 0 0 40px rgba(255,215,0,0.3); }
+      50% { text-shadow: 0 0 30px #ffd700, 0 0 60px rgba(255,215,0,0.5); }
+    }
+
+    .game-sub {
+      color: #888;
+      font-size: 8px;
+      text-align: center;
+      margin-bottom: 2rem;
+      font-family: monospace;
+      letter-spacing: 2px;
+    }
+
+    .field-label {
+      color: #e94560;
+      font-size: 8px;
+      margin-bottom: 6px;
+      display: block;
+      letter-spacing: 1px;
+    }
+
+    .field-wrap { margin-bottom: 1.2rem; }
+
+    .game-input {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(233,69,96,0.5);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fff;
+      font-family: monospace;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .game-input:focus {
+      border-color: #ffd700;
+      box-shadow: 0 0 12px rgba(255,215,0,0.2);
+    }
+
+    .game-input::placeholder { color: rgba(255,255,255,0.25); }
+
+    .login-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #e94560, #c73652);
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 20px rgba(233,69,96,0.4);
+      letter-spacing: 1px;
+    }
+
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(233,69,96,0.6);
+    }
+
+    .login-btn:active { transform: scale(0.97); }
+
+    #login-error {
+      color: #ff6b6b;
+      font-size: 8px;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 14px;
+      font-family: monospace;
+    }
+
+    #login-success {
+      color: #4ecdc4;
+      font-size: 8px;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 14px;
+      font-family: monospace;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 1rem 0;
+    }
+
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+    }
+
+    .divider-text {
+      color: #555;
+      font-size: 8px;
+      font-family: monospace;
+    }
+
+    #register-link {
+      color: #4ecdc4;
+      font-size: 8px;
+      text-align: center;
+      cursor: pointer;
+      font-family: monospace;
+      transition: color 0.2s;
+      padding: 4px;
+    }
+
+    #register-link:hover { color: #ffd700; text-decoration: underline; }
+
+    /* ─── GAME SCREEN ─── */
+    #game-screen { display: none; flex-direction: column; align-items: center; }
+
+    #top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 420px;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    #welcome-msg {
+      color: #ffd700;
+      font-size: 9px;
+      text-shadow: 0 0 10px rgba(255,215,0,0.4);
+    }
+
+    #logout-btn {
+      background: transparent;
+      border: 1.5px solid #e94560;
+      border-radius: 8px;
+      color: #e94560;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    #logout-btn:hover { background: #e94560; color: #fff; }
+
+    #canvas-wrap { position: relative; }
+
+    canvas {
+      border-radius: 10px;
+      display: block;
+      border: 2px solid rgba(15,52,96,0.8);
+      box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    }
+
+    #overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.6);
+      border-radius: 10px;
+      backdrop-filter: blur(2px);
+    }
+
+    #overlay h2 {
+      color: #ffd700;
+      font-size: 16px;
+      margin-bottom: 12px;
+      text-shadow: 0 0 20px #ffd700;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    #overlay-score { color: #fff; font-size: 9px; margin-bottom: 4px; }
+    #overlay-best { color: #4ecdc4; font-size: 8px; margin-bottom: 10px; }
+    .overlay-hint { color: #888; font-size: 7px; font-family: monospace; }
+
+    #start-btn {
+      margin-top: 14px;
+      background: linear-gradient(135deg, #e94560, #c73652);
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(233,69,96,0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    #start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(233,69,96,0.6);
+    }
+
+    #scores-row {
+      display: flex;
+      gap: 30px;
+      margin-top: 10px;
+    }
+
+    .score-box { text-align: center; }
+    .score-label { color: #888; font-size: 7px; margin-bottom: 4px; font-family: monospace; }
+    .score-value { color: #ffd700; font-size: 13px; }
+    #hi-score-val { color: #4ecdc4; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div class="game-title">FLAPPY BIRD</div>
+    <div class="game-sub">▶ LOGIN TO PLAY ◀</div>
+
+    <div class="field-wrap">
+      <span class="field-label">USERNAME</span>
+      <input class="game-input" id="username" type="text" placeholder="enter username" autocomplete="off" />
+    </div>
+    <div class="field-wrap">
+      <span class="field-label">PASSWORD</span>
+      <input class="game-input" id="password" type="password" placeholder="enter password" />
+    </div>
+
+    <button class="login-btn" id="login-btn">▶ ENTER GAME</button>
+    <div id="login-error"></div>
+    <div id="login-success"></div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-text">NEW?</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <div id="register-link">Create new account</div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game-screen">
+    <div id="top-bar">
+      <div id="welcome-msg"></div>
+      <button id="logout-btn">⬅ LOGOUT</button>
+    </div>
+
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas" width="420" height="520"></canvas>
+      <div id="overlay">
+        <h2 id="overlay-title">FLAPPY BIRD</h2>
+        <div id="overlay-score"></div>
+        <div id="overlay-best"></div>
+        <div class="overlay-hint">SPACE / CLICK to flap</div>
+        <button id="start-btn">▶ START</button>
+      </div>
+    </div>
+
+    <div id="scores-row">
+      <div class="score-box">
+        <div class="score-label">SCORE</div>
+        <div class="score-value" id="cur-score">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">BEST</div>
+        <div class="score-value" id="hi-score-val">0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const USERS_KEY = 'fb_users';
+const SCORES_KEY = 'fb_scores';
+
+function getUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch { return {}; } }
+function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function getScores() { try { return JSON.parse(localStorage.getItem(SCORES_KEY) || '{}'); } catch { return {}; } }
+function saveScore(user, score) {
+  const s = getScores(); s[user] = Math.max(s[user] || 0, score);
+  localStorage.setItem(SCORES_KEY, JSON.stringify(s));
+}
+
+let currentUser = null, gameState = 'idle', animId;
+let score = 0, pipes = [], bird = {}, clouds = [], frameCount = 0;
+let pipeGap = 160, pipeWidth = 54, pipeSpeed = 2.3;
+
+const $ = id => document.getElementById(id);
+const loginScreen = $('login-screen'), gameScreen = $('game-screen');
+const loginBtn = $('login-btn'), loginError = $('login-error'), loginSuccess = $('login-success');
+const registerLink = $('register-link'), overlay = $('overlay');
+const overlayTitle = $('overlay-title'), overlayScore = $('overlay-score'), overlayBest = $('overlay-best');
+const startBtn = $('start-btn'), welcomeMsg = $('welcome-msg'), logoutBtn = $('logout-btn');
+const canvas = $('gameCanvas'), ctx = canvas.getContext('2d');
+const curScoreEl = $('cur-score'), hiScoreEl = $('hi-score-val');
+
+function showErr(msg) { loginError.textContent = msg; loginSuccess.textContent = ''; }
+function showOk(msg) { loginSuccess.textContent = msg; loginError.textContent = ''; }
+
+loginBtn.addEventListener('click', () => {
+  const u = $('username').value.trim(), p = $('password').value;
+  if (!u || !p) { showErr('Please fill all fields'); return; }
+  const users = getUsers();
+  if (!users[u]) { showErr('User not found. Register first.'); return; }
+  if (users[u] !== p) { showErr('Wrong password!'); return; }
+  doLogin(u);
+});
+
+registerLink.addEventListener('click', () => {
+  const u = $('username').value.trim(), p = $('password').value;
+  if (!u || !p) { showErr('Fill username & password to register'); return; }
+  if (u.length < 3) { showErr('Username: min 3 characters'); return; }
+  if (p.length < 4) { showErr('Password: min 4 characters'); return; }
+  const users = getUsers();
+  if (users[u]) { showErr('Username already taken!'); return; }
+  users[u] = p; saveUsers(users);
+  showOk('Account created! Logging in...');
+  setTimeout(() => doLogin(u), 700);
+});
+
+$('username').addEventListener('keydown', e => { if (e.key === 'Enter') $('password').focus(); });
+$('password').addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click(); });
+
+function doLogin(u) {
+  currentUser = u;
+  loginScreen.style.display = 'none';
+  gameScreen.style.display = 'flex';
+  welcomeMsg.textContent = 'HI, ' + u.toUpperCase() + '!';
+  updateBest();
+  showOverlay('FLAPPY BIRD', '', '', 'START');
+}
+
+logoutBtn.addEventListener('click', () => {
+  if (animId) cancelAnimationFrame(animId);
+  gameState = 'idle'; currentUser = null;
+  gameScreen.style.display = 'none';
+  loginScreen.style.display = 'block';
+  $('username').value = ''; $('password').value = '';
+  showErr('');
+});
+
+startBtn.addEventListener('click', startGame);
+canvas.addEventListener('click', flap);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && gameScreen.style.display !== 'none') { e.preventDefault(); flap(); }
+});
+
+function updateBest() { const s = getScores(); hiScoreEl.textContent = s[currentUser] || 0; }
+
+function showOverlay(title, sc, best, btn) {
+  overlayTitle.textContent = title;
+  overlayScore.textContent = sc;
+  overlayBest.textContent = best;
+  startBtn.textContent = (btn === 'START' ? '▶ ' : '↺ ') + btn;
+  overlay.style.display = 'flex';
+}
+
+function hideOverlay() { overlay.style.display = 'none'; }
+
+function initBird() { bird = { x: 90, y: 240, vy: 0, radius: 17, angle: 0 }; }
+
+function initClouds() {
+  clouds = [];
+  for (let i = 0; i < 5; i++)
+    clouds.push({ x: Math.random() * 420, y: 30 + Math.random() * 130, w: 55 + Math.random() * 55, speed: 0.25 + Math.random() * 0.35 });
+}
+
+function startGame() {
+  hideOverlay(); score = 0; pipes = []; frameCount = 0; pipeSpeed = 2.3;
+  curScoreEl.textContent = 0;
+  initBird(); initClouds();
+  gameState = 'playing';
+  if (animId) cancelAnimationFrame(animId);
+  loop();
+}
+
+function flap() {
+  if (gameState === 'playing') bird.vy = -7.5;
+  else if (gameState === 'dead' || gameState === 'idle') startGame();
+}
+
+function loop() { update(); draw(); animId = requestAnimationFrame(loop); }
+
+function update() {
+  if (gameState !== 'playing') return;
+  frameCount++;
+  bird.vy += 0.40; bird.y += bird.vy;
+  bird.angle = Math.max(-28, Math.min(75, bird.vy * 4));
+  clouds.forEach(c => { c.x -= c.speed; if (c.x + c.w < 0) { c.x = 420 + Math.random() * 80; c.y = 30 + Math.random() * 130; } });
+  if (frameCount % 88 === 0) {
+    const top = 60 + Math.random() * (520 - pipeGap - 110);
+    pipes.push({ x: 430, top, passed: false });
+    if (score > 5) pipeSpeed = Math.min(4.5, 2.3 + score * 0.05);
+  }
+  pipes.forEach(p => {
+    p.x -= pipeSpeed;
+    if (!p.passed && p.x + pipeWidth < bird.x) { p.passed = true; score++; curScoreEl.textContent = score; }
+  });
+  pipes = pipes.filter(p => p.x + pipeWidth > -10);
+  if (bird.y - bird.radius < 0 || bird.y + bird.radius > 520) { die(); return; }
+  for (const p of pipes) {
+    if (bird.x + bird.radius - 5 > p.x && bird.x - bird.radius + 5 < p.x + pipeWidth) {
+      if (bird.y - bird.radius < p.top || bird.y + bird.radius > p.top + pipeGap) { die(); return; }
+    }
+  }
+}
+
+function die() {
+  gameState = 'dead';
+  saveScore(currentUser, score);
+  updateBest();
+  const best = getScores()[currentUser] || 0;
+  setTimeout(() => showOverlay('GAME OVER', 'SCORE: ' + score, score >= best ? '🏆 NEW BEST!' : 'BEST: ' + best, 'TRY AGAIN'), 400);
+}
+
+function draw() {
+  const W = 420, H = 520;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#5BA3D0');
+  sky.addColorStop(0.65, '#A8D8EA');
+  sky.addColorStop(1, '#C5E8B3');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  clouds.forEach(c => {
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    [[c.w/2,0,c.w/2,16],[c.w*0.28,8,c.w*0.28,13],[c.w*0.72,8,c.w*0.26,12]].forEach(([cx,cy,rx,ry]) => {
+      ctx.beginPath(); ctx.ellipse(c.x+cx,c.y+cy,rx,ry,0,0,Math.PI*2); ctx.fill();
+    });
+  });
+
+  ctx.fillStyle = '#8BC34A'; ctx.fillRect(0, H-34, W, 34);
+  ctx.fillStyle = '#A5D46A'; ctx.fillRect(0, H-36, W, 8);
+  ctx.fillStyle = '#6EA832'; ctx.fillRect(0, H-30, W, 3);
+
+  pipes.forEach(p => {
+    const g1 = ctx.createLinearGradient(p.x, 0, p.x+pipeWidth, 0);
+    g1.addColorStop(0, '#4caf50'); g1.addColorStop(0.45, '#69d16e'); g1.addColorStop(1, '#2e7d32');
+    ctx.fillStyle = g1;
+    ctx.fillRect(p.x, 0, pipeWidth, p.top);
+    ctx.fillRect(p.x, p.top+pipeGap, pipeWidth, H-p.top-pipeGap);
+    ctx.fillStyle = '#388e3c';
+    ctx.beginPath(); roundRect(ctx, p.x-5, p.top-18, pipeWidth+10, 22, 4); ctx.fill();
+    ctx.beginPath(); roundRect(ctx, p.x-5, p.top+pipeGap-4, pipeWidth+10, 22, 4); ctx.fill();
+    ctx.strokeStyle = '#1b5e20'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); roundRect(ctx, p.x-5, p.top-18, pipeWidth+10, 22, 4); ctx.stroke();
+    ctx.beginPath(); roundRect(ctx, p.x-5, p.top+pipeGap-4, pipeWidth+10, 22, 4); ctx.stroke();
+  });
+
+  ctx.save();
+  ctx.translate(bird.x, bird.y);
+  ctx.rotate(bird.angle * Math.PI / 180);
+
+  ctx.beginPath(); ctx.ellipse(0, 0, bird.radius, bird.radius-3, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#FFD700'; ctx.fill();
+  ctx.strokeStyle = '#F9A825'; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.beginPath(); ctx.ellipse(4, -3, 9, 6, -0.3, 0, Math.PI*2);
+  ctx.fillStyle = '#FFF9C4'; ctx.fill();
+
+  ctx.beginPath(); ctx.ellipse(-5, 5, bird.radius*0.55, bird.radius*0.33, 0.4, 0, Math.PI*2);
+  ctx.fillStyle = '#FFB300'; ctx.fill();
+
+  const wingY = Math.sin(frameCount * 0.28) * 6;
+  ctx.beginPath(); ctx.ellipse(-3, wingY, 10, 5, -0.5, 0, Math.PI*2);
+  ctx.fillStyle = '#FFC107'; ctx.fill();
+  ctx.strokeStyle = '#F9A825'; ctx.lineWidth = 1; ctx.stroke();
+
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath(); ctx.arc(9, -6, 3.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(10, -7, 1.2, 0, Math.PI*2); ctx.fill();
+
+  ctx.fillStyle = '#FF7043';
+  ctx.beginPath(); ctx.moveTo(14, -1); ctx.lineTo(22, 1); ctx.lineTo(14, 4); ctx.closePath(); ctx.fill();
+
+  ctx.restore();
+
+  if (gameState === 'playing') {
+    ctx.fillStyle = '#ffd700';
+    ctx.font = '600 18px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 4;
+    ctx.fillText(score, W/2, 38);
+    ctx.shadowBlur = 0;
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y); ctx.arcTo(x+w, y, x+w, y+r, r);
+  ctx.lineTo(x+w, y+h-r); ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+  ctx.lineTo(x+r, y+h); ctx.arcTo(x, y+h, x, y+h-r, r);
+  ctx.lineTo(x, y+r); ctx.arcTo(x, y, x+r, y, r);
+  ctx.closePath();
+}
+
+draw();
+</script>
+</body>
+</html>
